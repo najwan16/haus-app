@@ -11,6 +11,7 @@ android/.kotlin/
 
 config/*.local.json
 config/*.secret.json
+config/supabase.connected.json
 supabase/.temp/
 supabase/.branches/
 *.pem
