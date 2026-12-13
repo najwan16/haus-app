@@ -5,32 +5,44 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/app_constants.dart';
 import '../models/haus_models.dart';
 import 'haus_repository.dart';
 import 'notification_service.dart';
+import 'demo_data.dart';
 
 enum HausStage { loading, failure, auth, profile, plan, home }
 
 class HausController extends ChangeNotifier {
   final SupabaseClient db;
+  final bool notificationsEnabled;
   late final HausRepository repo = HausRepository(db);
-  HausController(this.db) {
+  HausController(this.db, {this.notificationsEnabled = true}) {
     _authSubscription = db.auth.onAuthStateChange.listen((event) {
       if (event.event == AuthChangeEvent.signedIn ||
           event.event == AuthChangeEvent.signedOut) {
         refreshStage();
       }
     });
-    _tapSubscription = HausNotifications.instance.taps.stream.listen((payload) {
-      acceptNotification(payload);
-    });
-    HausNotifications.instance.launchPayload().then((payload) {
-      if (payload != null) {
+    if (notificationsEnabled) {
+      _tapSubscription = HausNotifications.instance.taps.stream.listen((
+        payload,
+      ) {
         acceptNotification(payload);
-      }
-    });
+      });
+      HausNotifications.instance
+          .launchPayload()
+          .then((payload) {
+            if (payload != null) acceptNotification(payload);
+          })
+          .catchError((_) {});
+    }
     refreshStage();
   }
+  bool _demoMode = false;
+  DemoDataSource? _demoData;
+  bool get demoMode => _demoMode;
+  DemoDataSource? get demoData => _demoData;
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription? _dailySubscription;
   StreamSubscription<String>? _tapSubscription;
@@ -47,8 +59,17 @@ class HausController extends ChangeNotifier {
   String? error;
   bool busy = false;
   int _serial = 0;
-  DaySummary get summary =>
-      DaySummary(events, dailyTarget: (plan?['target_ml'] as num?)?.toInt());
+  DaySummary get summary {
+    final snapshotTarget = events
+        .map((event) => event.dailyTargetMl)
+        .whereType<int>()
+        .firstOrNull;
+    return DaySummary(
+      events,
+      dailyTarget: snapshotTarget ?? (plan?['target_ml'] as num?)?.toInt(),
+    );
+  }
+
   String get firstName =>
       (userProfile?['name'] ?? 'Teman').toString().split(' ').first;
   @override
@@ -84,6 +105,11 @@ class HausController extends ChangeNotifier {
   }
 
   Future<void> refreshStage() async {
+    if (_demoMode) {
+      stage = HausStage.home;
+      notifyListeners();
+      return;
+    }
     final token = ++_serial;
     if (db.auth.currentUser == null) {
       _homeSerial++;
@@ -135,6 +161,16 @@ class HausController extends ChangeNotifier {
     bool reschedule = true,
     bool propagate = false,
   }) async {
+    if (_demoMode) {
+      final data = _demoData!;
+      plan = data.plan;
+      slots = List<WaterSlot>.of(data.slots);
+      events = await data.history(todayKey());
+      streak = data.streak;
+      stage = HausStage.home;
+      notifyListeners();
+      return;
+    }
     final uid = db.auth.currentUser?.id;
     if (uid == null || _disposed) return;
     final token = ++_homeSerial;
@@ -193,6 +229,33 @@ class HausController extends ChangeNotifier {
     await db.auth.signInWithPassword(email: email.trim(), password: password);
     await refreshStage();
   });
+  Future<void> enterDemoMode() async {
+    _demoMode = true;
+    _demoData = DemoDataSource();
+    userProfile = _demoData!.profile;
+    plan = _demoData!.plan;
+    slots = List<WaterSlot>.of(_demoData!.slots);
+    events = await _demoData!.history(todayKey());
+    streak = _demoData!.streak;
+    error = null;
+    stage = HausStage.home;
+    notifyListeners();
+  }
+
+  Future<void> exitDemoMode() async {
+    _demoMode = false;
+    _demoData = null;
+    userProfile = null;
+    plan = null;
+    slots = [];
+    events = [];
+    streak = null;
+    stage = HausStage.auth;
+    error = null;
+    pendingScheduleId = null;
+    notifyListeners();
+  }
+
   Future<void> signUp(String email, String password) => run(() async {
     final response = await db.auth.signUp(
       email: email.trim(),
@@ -205,6 +268,10 @@ class HausController extends ChangeNotifier {
     }
   });
   Future<void> signOut() => run(() async {
+    if (_demoMode) {
+      await exitDemoMode();
+      return;
+    }
     try {
       await HausNotifications.instance.cancelAll();
     } catch (_) {}
@@ -213,6 +280,12 @@ class HausController extends ChangeNotifier {
   });
   Future<void> saveProfile(String name, double weight, double hours) =>
       run(() async {
+        if (_demoMode) {
+          _demoData!.saveProfile(name: name, weight: weight, hours: hours);
+          userProfile = _demoData!.profile;
+          await refreshStage();
+          return;
+        }
         await repo.saveProfile(name: name, weight: weight, hours: hours);
         await refreshStage();
       });
@@ -221,6 +294,11 @@ class HausController extends ChangeNotifier {
     int target,
     List<WaterSlot> schedule,
   ) => run(() async {
+    if (_demoMode) {
+      _demoData!.savePlan(mode: mode, targetMl: target, nextSlots: schedule);
+      await loadHome(reschedule: false);
+      return;
+    }
     await repo.savePlan(mode: mode, targetMl: target, slots: schedule);
     bool permission = false;
     if (!kIsWeb) {
@@ -235,6 +313,27 @@ class HausController extends ChangeNotifier {
       notifyListeners();
     }
   });
+  Future<void> recordDemo({
+    required WaterEvent event,
+    required int actualVolumeMl,
+    required DateTime consumedAt,
+  }) async {
+    if (!_demoMode) throw StateError('Demo mode is not active.');
+    await run(() async {
+      _demoData!.record(
+        event: event,
+        volumeMl: actualVolumeMl,
+        consumedAt: consumedAt,
+      );
+      await loadHome(reschedule: false);
+    });
+  }
+
+  Future<List<WaterEvent>> demoHistory(String day) async {
+    if (!_demoMode) throw StateError('Demo mode is not active.');
+    return _demoData!.history(day);
+  }
+
   void openProfile() {
     stage = HausStage.profile;
     notifyListeners();
@@ -270,20 +369,21 @@ class HausController extends ChangeNotifier {
       if (event.day != todayKey()) {
         throw Exception('Tanggal jadwal sudah berubah. Kembali ke dashboard.');
       }
-      if (actualVolumeMl < 50 || actualVolumeMl > 2000) {
+      if (actualVolumeMl < HausLimits.minIntakeVolumeMl ||
+          actualVolumeMl > HausLimits.maxIntakeVolumeMl) {
         throw Exception('Jumlah air harus antara 50 dan 2.000 ml.');
       }
       if (todayKey(consumedAt) != event.day) {
         throw Exception('Waktu minum harus pada tanggal jadwal.');
       }
-      if (await picked.length() > 20 * 1024 * 1024) {
+      if (await picked.length() > HausLimits.maxEvidenceBytes) {
         throw Exception(
           'Bukti melebihi 20 MB. Ambil foto atau video yang lebih singkat.',
         );
       }
       final path =
           '${repo.userId}/${event.id}/${DateTime.now().microsecondsSinceEpoch}.${type == 'photo' ? 'jpg' : 'mp4'}';
-      final storage = db.storage.from('intake-evidence');
+      final storage = db.storage.from(HausStorage.evidenceBucket);
       await storage.uploadBinary(
         path,
         await picked.readAsBytes(),

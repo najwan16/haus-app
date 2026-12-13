@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 
+import '../core/app_constants.dart';
 import '../services/camera_recovery.dart';
 import '../core/theme.dart';
 import '../models/haus_models.dart';
@@ -31,6 +32,7 @@ class _EvidenceScreenState extends State<EvidenceScreen> {
   XFile? picked;
   String? type;
   bool picking = false;
+  bool demoEvidenceReady = false;
   String? localError;
   late final TextEditingController volumeController;
   DateTime consumedAt = DateTime.now();
@@ -85,7 +87,7 @@ class _EvidenceScreenState extends State<EvidenceScreen> {
       final result = video
           ? await picker.pickVideo(
               source: ImageSource.camera,
-              maxDuration: const Duration(seconds: 20),
+              maxDuration: HausLimits.evidenceVideoDuration,
             )
           : await picker.pickImage(
               source: ImageSource.camera,
@@ -93,7 +95,7 @@ class _EvidenceScreenState extends State<EvidenceScreen> {
               maxWidth: 1600,
             );
       if (mounted && result != null) {
-        if (await result.length() > 20 * 1024 * 1024) {
+        if (await result.length() > HausLimits.maxEvidenceBytes) {
           throw Exception('Bukti melebihi 20 MB. Rekam video lebih singkat.');
         }
         if (!mounted) return;
@@ -106,16 +108,25 @@ class _EvidenceScreenState extends State<EvidenceScreen> {
       }
       await CameraRecovery.clear();
     } catch (e) {
-      if (mounted) setState(() => localError = 'Kamera tidak dapat dibuka: $e');
+      if (mounted) {
+        setState(
+          () => localError =
+              'Kamera tidak dapat dibuka. Periksa izin lalu coba lagi.',
+        );
+      }
     } finally {
       if (mounted) setState(() => picking = false);
     }
   }
 
   Future<void> submit() async {
-    if (picked == null || type == null) return;
+    final controller = context.read<HausController>();
+    if (!controller.demoMode && (picked == null || type == null)) return;
+    if (controller.demoMode && !demoEvidenceReady) return;
     final volume = int.tryParse(volumeController.text.trim());
-    if (volume == null || volume < 50 || volume > 2000) {
+    if (volume == null ||
+        volume < HausLimits.minIntakeVolumeMl ||
+        volume > HausLimits.maxIntakeVolumeMl) {
       setState(() => localError = 'Masukkan jumlah air 50–2.000 ml.');
       return;
     }
@@ -123,15 +134,26 @@ class _EvidenceScreenState extends State<EvidenceScreen> {
     if (!mounted) return;
     final c = context.read<HausController>();
     if (!_consumedTimeChosen) consumedAt = DateTime.now();
-    final saved = await c.record(
-      widget.event,
-      picked!,
-      type!,
+    final saved = c.demoMode
+        ? await _submitDemo(c, volume)
+        : await c.record(
+            widget.event,
+            picked!,
+            type!,
+            actualVolumeMl: volume,
+            consumedAt: consumedAt,
+          );
+    if (saved) await CameraRecovery.clear();
+    if (mounted && saved) Navigator.of(context).pop(true);
+  }
+
+  Future<bool> _submitDemo(HausController controller, int volume) async {
+    await controller.recordDemo(
+      event: widget.event,
       actualVolumeMl: volume,
       consumedAt: consumedAt,
     );
-    if (saved) await CameraRecovery.clear();
-    if (mounted && saved) Navigator.of(context).pop(true);
+    return true;
   }
 
   Future<void> chooseConsumedTime() async {
@@ -211,7 +233,7 @@ class _EvidenceScreenState extends State<EvidenceScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (picked == null) ...[
+                      if (picked == null && !demoEvidenceReady) ...[
                         const Icon(
                           Icons.camera_alt_rounded,
                           size: 72,
@@ -227,9 +249,22 @@ class _EvidenceScreenState extends State<EvidenceScreen> {
                           ),
                         ),
                         space(9),
-                        const Text(
-                          'Tidak ada opsi memilih dari galeri.',
+                        Text(
+                          c.demoMode
+                              ? 'Media kamera disimulasikan agar demo tetap aman dan mandiri.'
+                              : 'Tidak ada opsi memilih dari galeri.',
                           textAlign: TextAlign.center,
+                        ),
+                      ] else if (c.demoMode && demoEvidenceReady) ...[
+                        const Icon(
+                          Icons.verified_outlined,
+                          size: 72,
+                          color: sea,
+                        ),
+                        space(15),
+                        const Text(
+                          'Bukti foto demo siap dikirim',
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ] else if (type == 'photo') ...[
                         Expanded(
@@ -298,25 +333,38 @@ class _EvidenceScreenState extends State<EvidenceScreen> {
                 ),
               ),
               space(16),
-              if (picked == null)
+              if (picked == null && !demoEvidenceReady)
                 Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: picking ? null : () => capture(false),
-                        icon: const Icon(Icons.camera_alt_outlined),
-                        label: const Text('Foto'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: picking ? null : () => capture(true),
-                        icon: const Icon(Icons.videocam_outlined),
-                        label: const Text('Video'),
-                      ),
-                    ),
-                  ],
+                  children: c.demoMode
+                      ? [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () => setState(() {
+                                demoEvidenceReady = true;
+                                type = 'photo';
+                              }),
+                              icon: const Icon(Icons.science_outlined),
+                              label: const Text('Gunakan bukti demo'),
+                            ),
+                          ),
+                        ]
+                      : [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: picking ? null : () => capture(false),
+                              icon: const Icon(Icons.camera_alt_outlined),
+                              label: const Text('Foto'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: picking ? null : () => capture(true),
+                              icon: const Icon(Icons.videocam_outlined),
+                              label: const Text('Video'),
+                            ),
+                          ),
+                        ],
                 )
               else ...[
                 OutlinedButton(
@@ -326,6 +374,7 @@ class _EvidenceScreenState extends State<EvidenceScreen> {
                           player?.pause();
                           setState(() {
                             picked = null;
+                            demoEvidenceReady = false;
                             type = null;
                             localError = null;
                           });

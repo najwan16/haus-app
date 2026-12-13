@@ -1,10 +1,16 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/app_constants.dart';
 import '../models/haus_models.dart';
 
 class HausRepository {
   final SupabaseClient db;
   HausRepository(this.db);
-  String get userId => db.auth.currentUser!.id;
+  String get userId {
+    final id = db.auth.currentUser?.id;
+    if (id == null) throw StateError('An authenticated user is required.');
+    return id;
+  }
+
   Future<Map<String, dynamic>?> profile() async {
     final result = await db
         .from('profiles')
@@ -69,7 +75,7 @@ class HausRepository {
     final active = await currentPlan();
     if (active == null) return [];
     final currentSlots = await slots(active['id'].toString());
-    final ids = currentSlots.map((s) => s.id!).toSet();
+    final ids = currentSlots.map((s) => s.id).whereType<String>().toSet();
     return visibleDayEvents(await history(day), ids);
   }
 
@@ -127,6 +133,7 @@ class HausRepository {
     );
   }
 
-  Future<String> signedEvidenceUrl(String path) =>
-      db.storage.from('intake-evidence').createSignedUrl(path, 90);
+  Future<String> signedEvidenceUrl(String path) => db.storage
+      .from(HausStorage.evidenceBucket)
+      .createSignedUrl(path, HausLimits.signedEvidenceUrlSeconds);
 }

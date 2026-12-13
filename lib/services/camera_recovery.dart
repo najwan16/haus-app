@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/app_constants.dart';
 import '../models/haus_models.dart';
 import 'haus_repository.dart';
 
@@ -22,30 +23,34 @@ class CameraRecovery {
   ) async {
     if (kIsWeb) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('haus_pending_camera', [userId, eventId, type]);
+    await prefs.setStringList(HausStorage.pendingCameraKey, [
+      userId,
+      eventId,
+      type,
+    ]);
   }
 
   static Future<void> clear() async {
     if (kIsWeb) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('haus_pending_camera');
-    await prefs.remove('haus_recovered_camera_path');
+    await prefs.remove(HausStorage.pendingCameraKey);
+    await prefs.remove(HausStorage.recoveredCameraPathKey);
   }
 
   static Future<RecoveredEvidence?> recover(HausRepository repo) async {
     if (kIsWeb) return null;
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getStringList('haus_pending_camera');
+    final saved = prefs.getStringList(HausStorage.pendingCameraKey);
     if (saved == null || saved.length != 3 || saved[0] != repo.userId) {
       return null;
     }
-    var path = prefs.getString('haus_recovered_camera_path');
+    var path = prefs.getString(HausStorage.recoveredCameraPathKey);
     if (path == null) {
       final lost = await ImagePicker().retrieveLostData();
       if (lost.exception != null) throw lost.exception!;
       if (lost.files == null || lost.files!.isEmpty) return null;
       path = lost.files!.first.path;
-      await prefs.setString('haus_recovered_camera_path', path);
+      await prefs.setString(HausStorage.recoveredCameraPathKey, path);
     }
     if (!await File(path).exists()) {
       await clear();

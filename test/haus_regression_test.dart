@@ -98,6 +98,29 @@ void main() {
     expect(event.evidenceType, 'photo');
     expect(event.completed, isTrue);
   });
+  test('dashboard uses the daily target snapshot from the reminder', () {
+    final event = WaterEvent.fromMap({
+      'id': 'snapshot-event',
+      'schedule_id': 'slot',
+      'day': '2026-11-14',
+      'scheduled_time': '09:00:00',
+      'volume_ml': 500,
+      'daily_target_ml': 1500,
+      'status': 'completed',
+      'evidence_path': 'user/evidence.jpg',
+      'evidence_type': 'photo',
+      'water_intakes': [
+        {'volume_ml': 500, 'consumed_at': '2026-11-14T03:15:00.000Z'},
+      ],
+    });
+
+    expect(event.dailyTargetMl, 1500);
+    expect(DaySummary([event]).targetMl, 500);
+    expect(
+      DaySummary([event], dailyTarget: event.dailyTargetMl).targetMl,
+      1500,
+    );
+  });
   test('actual intake volume and time override the schedule suggestion', () {
     final event = WaterEvent.fromMap({
       'id': 'late-intake',

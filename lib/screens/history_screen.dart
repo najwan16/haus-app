@@ -20,7 +20,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   void reload() {
-    result = context.read<HausController>().repo.history(todayKey(day));
+    final controller = context.read<HausController>();
+    result = controller.demoMode
+        ? controller.demoHistory(todayKey(day))
+        : controller.repo.history(todayKey(day));
   }
 
   Future<void> chooseDay() async {

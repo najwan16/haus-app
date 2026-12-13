@@ -92,6 +92,9 @@ begin
    n := n + 1; sum_ml := sum_ml + (slot->>'volume_ml')::integer;
  end loop;
  if sum_ml > 12000 then raise exception 'Total jadwal terlalu tinggi'; end if;
+ if sum_ml <> p_target_ml then
+   raise exception 'Total jadwal harus sama dengan target harian';
+ end if;
  -- Serialize concurrent plan writes from same account.
  perform 1 from auth.users where id=uid for update;
  update public.hydration_plans set is_active=false where user_id=uid and is_active;

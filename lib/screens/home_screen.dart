@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_constants.dart';
 import '../core/theme.dart';
 import '../models/haus_models.dart';
 import '../services/haus_controller.dart';
@@ -27,7 +28,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _recover());
-    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+    _clock = Timer.periodic(HausLimits.homeRefreshInterval, (_) {
       if (!mounted) return;
       if (_day != todayKey()) {
         _day = todayKey();
@@ -38,6 +39,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _recover() async {
+    if (!mounted || context.read<HausController>().demoMode) {
+      _checkPending();
+      return;
+    }
     try {
       final recovered = await CameraRecovery.recover(
         context.read<HausController>().repo,
@@ -130,6 +135,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
         actions: [
+          if (c.demoMode)
+            const Padding(
+              padding: EdgeInsets.only(right: 4),
+              child: Chip(
+                avatar: Icon(Icons.science_outlined, size: 16),
+                label: Text('DEMO'),
+              ),
+            ),
           IconButton(
             tooltip: 'Riwayat konsumsi',
             onPressed: () => Navigator.push(
@@ -151,7 +164,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             },
             itemBuilder: (_) => [
               const PopupMenuItem(value: 'profile', child: Text('Ubah profil')),
-              const PopupMenuItem(value: 'out', child: Text('Keluar akun')),
+              PopupMenuItem(
+                value: 'out',
+                child: Text(c.demoMode ? 'Keluar demo' : 'Keluar akun'),
+              ),
             ],
           ),
         ],
@@ -162,6 +178,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: ListView(
             children: [
               space(10),
+              if (c.demoMode) ...[
+                const InfoNotice(
+                  'Mode Demo aktif. Semua profil, jadwal, progres, dan riwayat di bawah adalah data sintetis lokal.',
+                ),
+                space(14),
+              ],
               Text(
                 'Halo, ${c.firstName}! 👋',
                 style: Theme.of(context).textTheme.headlineMedium,
@@ -200,11 +222,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     space(18),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: LinearProgressIndicator(
-                        value: summary.percent,
-                        minHeight: 11,
-                        backgroundColor: Colors.white30,
-                        color: Colors.white,
+                      child: Semantics(
+                        label: 'Progress hidrasi hari ini',
+                        value:
+                            '${(summary.percent * 100).round()} persen dari target',
+                        child: LinearProgressIndicator(
+                          value: summary.percent,
+                          minHeight: 11,
+                          backgroundColor: Colors.white30,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                     space(10),

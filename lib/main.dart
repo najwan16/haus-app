@@ -14,61 +14,61 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_ANON_KEY');
-  if (url.isEmpty || key.isEmpty) {
-    runApp(
-      const MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Konfigurasi Supabase belum tersedia. Pilih konfigurasi HAUS (Supabase) di Run and Debug atau jalankan aplikasi dengan --dart-define-from-file=config/supabase.local.json.',
-                textAlign: TextAlign.center,
+  final backendConfigured = url.isNotEmpty && key.isNotEmpty;
+  SupabaseClient client;
+  if (backendConfigured) {
+    try {
+      await Supabase.initialize(url: url, publishableKey: key);
+      client = Supabase.instance.client;
+    } catch (_) {
+      runApp(
+        MaterialApp(
+          theme: hausTheme(),
+          home: Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'HAUS belum dapat dimulai. Periksa koneksi dan konfigurasi Supabase.',
+                  ),
+                  TextButton(onPressed: main, child: const Text('Coba lagi')),
+                ],
               ),
             ),
           ),
         ),
-      ),
+      );
+      return;
+    }
+  } else {
+    // The client is never called in Demo Mode. It only lets the normal auth
+    // screen remain available while a reviewer explores the local fixture.
+    client = SupabaseClient(
+      'https://demo.invalid',
+      'demo-local-key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
     );
-    return;
   }
-  try {
-    await Supabase.initialize(url: url, publishableKey: key);
-  } catch (_) {
-    runApp(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'HAUS belum dapat dimulai. Periksa koneksi dan konfigurasi Supabase.',
-                ),
-                TextButton(onPressed: main, child: const Text('Coba lagi')),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    return;
-  }
-  try {
-    await HausNotifications.instance.init();
-  } catch (_) {
-    /* Retry when scheduling. */
+  if (backendConfigured) {
+    try {
+      await HausNotifications.instance.init();
+    } catch (_) {
+      /* Retry when scheduling. */
+    }
   }
   runApp(
     ChangeNotifierProvider(
-      create: (_) => HausController(Supabase.instance.client),
-      child: const HausApp(),
+      create: (_) =>
+          HausController(client, notificationsEnabled: backendConfigured),
+      child: HausApp(backendConfigured: backendConfigured),
     ),
   );
 }
 
 class HausApp extends StatelessWidget {
-  const HausApp({super.key});
+  final bool backendConfigured;
+  const HausApp({super.key, required this.backendConfigured});
   @override
   Widget build(BuildContext context) {
     final stage = context.watch<HausController>().stage;
@@ -110,7 +110,7 @@ class HausApp extends StatelessWidget {
             ),
           ),
         ),
-        HausStage.auth => const AuthScreen(),
+        HausStage.auth => AuthScreen(backendConfigured: backendConfigured),
         HausStage.profile => const ProfileScreen(),
         HausStage.plan => const PlanScreen(),
         HausStage.home => const HomeScreen(),

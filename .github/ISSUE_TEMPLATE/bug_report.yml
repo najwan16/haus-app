@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible problem in HAUS.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include credentials, private media, personal data, or production URLs.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Include synthetic data and the smallest reproducible flow.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Flutter version, platform, device/browser
+    validations:
+      required: true

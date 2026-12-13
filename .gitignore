@@ -10,3 +10,14 @@ android/key.properties
 android/.kotlin/
 
 config/*.local.json
+config/*.secret.json
+supabase/.temp/
+supabase/.branches/
+*.pem
+*.p12
+.github/modernize/
+config/*.secret.json
+supabase/.temp/
+supabase/.branches/
+*.pem
+*.p12

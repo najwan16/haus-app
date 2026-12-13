@@ -6,6 +6,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../core/app_constants.dart';
 import '../models/haus_models.dart';
 
 class HausNotifications {
@@ -84,7 +85,7 @@ class HausNotifications {
     final now = tz.TZDateTime.now(tz.local);
     // Dated one-shot notifications prevent yesterday's reminder opening today's task.
     // Refresh the next 30 days whenever the app resumes (at most 360 pending alarms).
-    for (var offset = 0; offset < 30; offset++) {
+    for (var offset = 0; offset < HausLimits.notificationDays; offset++) {
       for (final slot in slots) {
         if (generation != _generation) return;
         if (slot.id == null) continue;
