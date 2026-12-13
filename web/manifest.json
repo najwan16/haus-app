@@ -1,0 +1,37 @@
+{
+    "id": "./",
+    "name": "HAUS - Habit Air Putih Untuk Hidup Sehat",
+    "short_name": "HAUS",
+    "start_url": ".",
+    "display": "standalone",
+    "scope": "./",
+    "background_color": "#F4F9FB",
+    "theme_color": "#157DA6",
+    "description": "Jadwal minum air, pencatatan konsumsi yang fleksibel, progres harian, dan streak.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

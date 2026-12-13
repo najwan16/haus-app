@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "HAUS Android (Supabase)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define-from-file=config/supabase.local.json"
+      ],
+      "env": {
+        "GRADLE_USER_HOME": "${workspaceFolder}/build/gradle-home",
+        "TEMP": "${workspaceFolder}/build/tmp",
+        "TMP": "${workspaceFolder}/build/tmp"
+      }
+    },
+    {
+      "name": "HAUS iOS (Supabase)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define-from-file=config/supabase.local.json"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "HAUS: Build APK pengujian",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "scripts/android.ps1",
+        "-Action",
+        "Build"
+      ],
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "HAUS: Jalankan di Android",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "scripts/android.ps1",
+        "-Action",
+        "Run"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
