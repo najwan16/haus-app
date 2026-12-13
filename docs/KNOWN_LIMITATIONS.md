@@ -5,7 +5,7 @@
 1. The Supabase database was not executed remotely from this workspace. Static migration checks passed, but live RLS, Storage ownership, RPC transaction, duplicate, anonymous denial, and Realtime tests remain unverified.
 2. No Android device was connected. Camera permissions, evidence capture, upload, notifications, background behavior, and physical startup remain unverified.
 3. iOS requires macOS/Xcode and Apple signing assets, which are unavailable on this Windows host.
-4. Authenticated browser flow was not completed. The local browser page only exposed the Flutter accessibility toggle during the final audit.
+4. Authenticated browser flow was not completed. The committed screenshots are from the offline Explore Demo flow and use synthetic local data; they do not prove Supabase authentication.
 
 ## Release limitations
 

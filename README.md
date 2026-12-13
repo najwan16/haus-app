@@ -24,7 +24,21 @@ The product intentionally does not include leaderboards, points, communities, ch
 
 ## Screenshots and demo
 
-The repository currently has no committed screenshots. A stable browser capture was not available during this documentation pass, so no screenshot or live URL is claimed. The local Demo Mode is the reproducible reviewer path:
+The screenshots below were captured locally from the Flutter Web Demo Mode using synthetic data. They show the actual authentication entry point, dashboard, schedule editor, and history screen; no production account, private media, or personal data is included.
+
+### Demo dashboard
+
+![HAUS demo dashboard](docs/screenshots/haus-dashboard.png)
+
+### Hydration schedule
+
+![HAUS hydration schedule](docs/screenshots/haus-schedule.png)
+
+### Consumption history
+
+![HAUS consumption history](docs/screenshots/haus-history.png)
+
+The local Demo Mode is the reproducible reviewer path:
 
 1. Install Flutter and clone this repository.
 2. Run `flutter pub get`.

@@ -16,6 +16,9 @@ supabase/.branches/
 *.pem
 *.p12
 .github/modernize/
+docs/screenshots/haus-auth-actions.png
+docs/screenshots/haus-auth-scrolled.png
+docs/screenshots/haus-auth.png
 config/*.secret.json
 supabase/.temp/
 supabase/.branches/
