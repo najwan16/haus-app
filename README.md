@@ -80,40 +80,21 @@ Landing/Auth -> Explore Demo -> Dashboard
 
 ## Screenshots
 
-The committed screenshots below were captured from the local Flutter Web Demo Mode with synthetic data.
+The screenshots below were provided from the HAUS application using the synthetic Budi demo account. They show the main MVP experience: dashboard progress, plan configuration, and a 13-day achievement streak.
 
 ### Dashboard and daily progress
 
-![HAUS demo dashboard](docs/screenshots/haus-dashboard.png)
+![HAUS Budi demo dashboard](docs/screenshots/haus-dashboard-budi.png)
 
-### Schedule configuration
+### Hydration plan configuration
 
-![HAUS hydration schedule](docs/screenshots/haus-schedule.png)
+![HAUS Budi hydration plan](docs/screenshots/haus-plan-budi.png)
 
-### Consumption history
+### Achievement and streak
 
-![HAUS consumption history](docs/screenshots/haus-history.png)
+![HAUS Budi achievement](docs/screenshots/haus-achievement-budi.png)
 
-### Screenshot slots for future portfolio captures
-
-Add your own images to `docs/screenshots/` and replace the filenames below. Recommended captures:
-
-<!-- IMAGE SLOT: Replace with an onboarding/auth screenshot. -->
-> **Image placeholder:** add `docs/screenshots/01-auth-and-demo.png` here.
-
-<!-- IMAGE SLOT: Replace with a profile or hydration target screenshot. -->
-> **Image placeholder:** add `docs/screenshots/02-profile-target.png` here.
-
-<!-- IMAGE SLOT: Replace with the intake/evidence recording screen. -->
-> **Image placeholder:** add `docs/screenshots/03-intake-evidence.png` here.
-
-<!-- IMAGE SLOT: Replace with the streak or achievement screen. -->
-> **Image placeholder:** add `docs/screenshots/04-streak.png` here.
-
-<!-- IMAGE SLOT: Replace with a responsive desktop layout capture. -->
-> **Image placeholder:** add `docs/screenshots/05-responsive-web.png` here.
-
-**Screenshot guidance:** use synthetic names and values, hide email addresses, crop out credentials, and do not include real user photos, videos, tokens, or private Supabase data.
+**Screenshot guidance:** the screenshots use demonstration data. Before publishing additional captures, hide email addresses, credentials, tokens, and private media.
 
 ## Demo access
 
