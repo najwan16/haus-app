@@ -12,6 +12,7 @@ android/.kotlin/
 config/*.local.json
 config/*.secret.json
 config/supabase.connected.json
+supabase/seed/local_budi_demo.sql
 supabase/.temp/
 supabase/.branches/
 *.pem
